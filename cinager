@@ -1,7 +1,7 @@
 #! /usr/bin/bash
 
 # Creating Necessary Directories
-mkdir -p $HOME/.fonts $HOME/.vpn-configs $HOME/.config/npm-packages $HOME/.local/bin $HOME/.local/share/applications $HOME/.local/share/icons/hicolor/scalable/apps
+mkdir -p $HOME/.fonts $HOME/.vpn-configs $HOME/.config/npm-packages $HOME/.local/bin $HOME/.local/share/applications $HOME/.local/share/icons/hicolor/scalable/apps $HOME/shared
 
 # Utility Functions
 function confirmFunc() {
@@ -405,7 +405,7 @@ function appInstaller() {
   // ===== App Installer ===== //
   0) Go Back
   1) Repository - Developer Applications
-  2) Repository - Developer Apps for Virtual Environment
+  2) Repository - Apps for QEMU VM
   3) Repository - Virtualbox
   4) Repository - Virt manager (with KVM & QEMU)
   5) Repository - Steam
@@ -434,8 +434,9 @@ function appInstaller() {
       ;;
     2)
       echo "// ===== Installing Apps for Dev Env ===== //"
+      sudo apt remove --purge gnome-maps gnome-music totem totem-plugins shotwell && sudo apt autoremove --purge
       sudo apt install -y bleachbit firejail git ibus curl ffmpegthumbnailer libavcodec-extra libfuse2t64 mediainfo vlc
-      sudo apt install -y codeblocks gpick php-cli php8.4-curl php8.4-zip python3-pip putty filezilla
+      sudo apt install -y codeblocks gpick python3-pip putty filezilla # php-cli php8.4-curl php8.4-zip
       
       # Confirm Exit
       confirmFunc appInstaller
@@ -539,24 +540,24 @@ function appInstaller() {
         find . -iname "composer*.phar" -type f -exec cp "{}" $HOME/.local/bin/composer ";" && chmod +x $HOME/.local/bin/composer
 
         
-        # echo "// ===== Install 'xampp*.run' and 'composer.phar' files ===== //"
+        echo "// ===== Install 'xampp*.run' and 'composer.phar' files ===== //"
         # Initializing XAMPP installer
-        # find . -iname "xampp*.run" -type f -exec cp "{}" $HOME/.local/bin/xampp.run ";" && chmod +x $HOME/.local/bin/xampp.run && sudo $HOME/.local/bin/xampp.run
-        # rm $HOME/.local/bin/xampp.run
+        find . -iname "xampp*.run" -type f -exec cp "{}" $HOME/.local/bin/xampp.run ";" && chmod +x $HOME/.local/bin/xampp.run && sudo $HOME/.local/bin/xampp.run
+        rm $HOME/.local/bin/xampp.run
         
         # Adding to Start Menu
-        # find . -iname "xampp*.desktop" -type f -exec cp "{}" $HOME/.local/share/applications/xampp.desktop ";" && chmod +x $HOME/.local/share/applications/xampp.desktop
+        find . -iname "xampp*.desktop" -type f -exec cp "{}" $HOME/.local/share/applications/xampp.desktop ";" && chmod +x $HOME/.local/share/applications/xampp.desktop
 
         # Keeping default htdocs folder location
-        # HTDOCSDIR="/home/$USER/workspace/php-web"
-        # mkdir -p $HTDOCSDIR
+        HTDOCSDIR="/home/$USER/workspace/php-web"
+        mkdir -p $HTDOCSDIR
 
         # Setting htdocs folder location
-        # echo "Replacing '/opt/lampp/htdocs' with $HTDOCSDIR"
-        # mkdir -p "$HTDOCSDIR" && sudo sed -i "s|/opt/lampp/htdocs|$HTDOCSDIR|g;s|User daemon|User $USER|g;s|Group daemon|Group $USER|g" /opt/lampp/etc/httpd.conf
+        echo "Replacing '/opt/lampp/htdocs' with $HTDOCSDIR"
+        mkdir -p "$HTDOCSDIR" && sudo sed -i "s|/opt/lampp/htdocs|$HTDOCSDIR|g;s|User daemon|User $USER|g;s|Group daemon|Group $USER|g" /opt/lampp/etc/httpd.conf
 
         # echo "// ===== Install Composer ===== //"
-        # composerInstaller
+        composerInstaller
       else
         printf "\n ***** Invalid directory! ***** \n"
       fi
@@ -593,11 +594,13 @@ EOF
       ;;
     10)
       echo "// ===== Install Node Version Manager ===== //"
-      curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.7/install.sh | bash
+      curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+      
       export NVM_DIR="$HOME/.nvm"
       [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
       [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
       nvm install --lts
+      
       printf "\n Node.js LTS version installed \n";
 
       # Confirm Exit
@@ -609,9 +612,11 @@ EOF
       if grep -qE 'LMDE|^ID=debian' /etc/os-release; then
           echo "This is Linux Mint Debian Edition (LMDE) or Debian."
           sudo apt-get install gnupg curl && curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] http://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list && sudo apt-get update && sudo apt-get install -y mongodb-org && sudo systemctl start mongod && sudo systemctl enable mongod
+      
       elif grep -qi 'NAME="Linux Mint"' /etc/os-release; then
           echo "This is Linux Mint (Ubuntu-based)."
           sudo apt-get install gnupg curl && curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor && echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list && sudo apt-get update && sudo apt-get install -y mongodb-org && sudo systemctl start mongod && sudo systemctl enable mongod
+      
       else
           echo "This is an unknown Linux distribution."
       fi
@@ -647,8 +652,6 @@ EOF
       ;;
     13)
       echo "// ===== Install Brave Browser ===== //"
-      # sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg && echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg arch=amd64] https://brave-browser-apt-release.s3.brave.com/ stable main"|sudo tee /etc/apt/sources.list.d/brave-browser-release.list && sudo apt update && sudo apt install brave-browser
-      # curl -fsS https://dl.brave.com/install.sh | sh
       curl -fsS https://dl.brave.com/install.sh | FLAVOR=origin sh
       
       # Confirm Exit
