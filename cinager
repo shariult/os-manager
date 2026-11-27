@@ -175,7 +175,7 @@ function extraConfig() {
   8) Remove Execute Permission from files
   9) Add Anaconda to environment path
   10) Restart or Stop Mongodb
-  11) Install Tlp for Laptops
+  11) Mount Shared Directory in GuestOS
   12) swapfile Setup - Swap Size 12 Gigabytes
   "
   read -p "Select Option: " EXTRACONFIGCHOICE
@@ -293,7 +293,9 @@ function extraConfig() {
       ;;
     11)
       # echo "options rtl8821ce fwlps=0 aspm=0 swenc=1" | sudo tee /etc/modprobe.d/rtl8821ce.conf && printf "\n ***** rtl8821ce driver improved ***** \n"
-      sudo apt install tlp
+      # sudo apt install tlp
+      mkdir -p ~/shared && sudo mount -t virtiofs shared ~/shared/
+      sudo cp /etc/fstab /etc/fstab.bak && echo "shared    $HOME/shared    virtiofs    defaults,_netdev,nofail    0    0" | sudo tee -a /etc/fstab > /dev/null && sudo mount -a
 
       # Confirm Exit
       confirmFunc extraConfig
@@ -404,19 +406,19 @@ function appInstaller() {
   printf "
   // ===== App Installer ===== //
   0) Go Back
-  1) Repository - Developer Applications
-  2) Repository - Apps for QEMU VM
-  3) Repository - Virtualbox
-  4) Repository - Virt manager (with KVM & QEMU)
-  5) Repository - Steam
-  6) Files - AppImage/Deb
-  7) Files - 'Anaconda3*.sh'
-  8) Files - 'composer.phar'
-  9) Online - Native Docker
-  10) Online - Node Version Manager
-  11) Online - MongoDB
-  12) Online - DDev (Install Docker first)
-  13) Online - Brave Browser
+  1) Developer Applications (Repo)
+  2) Virt manager, QEMU and KVM (Repo)
+  3) AppImage/Deb (Offline)
+  4) Apps for QEMU VM (Repo)
+  5) 'Anaconda3*.sh' (Offline)
+  6) XAMPP and 'composer.phar' (Offline)
+  7) Node Version Manager (Online)
+  8) MongoDB (Online)
+  9) Steam (Repo)
+  10) Brave Browser (Online)
+  11) Native Docker (Online)
+  12) DDev - Docker Required (Online)
+  13) Virtualbox (Repo)
   14) Flathub - Applications
   "
   read -p "Select Option: " APPINSTALLERCHOICE
@@ -433,22 +435,6 @@ function appInstaller() {
       confirmFunc appInstaller
       ;;
     2)
-      echo "// ===== Installing Apps for Dev Env ===== //"
-      sudo apt remove --purge gnome-maps gnome-music totem totem-plugins shotwell && sudo apt autoremove --purge
-      sudo apt install -y bleachbit firejail git ibus curl ffmpegthumbnailer libavcodec-extra libfuse2t64 mediainfo vlc
-      sudo apt install -y codeblocks gpick python3-pip putty filezilla # php-cli php8.4-curl php8.4-zip
-      
-      # Confirm Exit
-      confirmFunc appInstaller
-      ;;
-    3)
-      echo "// ===== Install Virtualbox ===== //"
-      sudo apt install virtualbox virtualbox-ext-pack
-      
-      # Confirm Exit
-      confirmFunc appInstaller
-      ;;
-    4)
       echo "// ===== Install Virt-manager (with KVM & QEMU) ===== //"
       
       if grep -q 'LMDE' /etc/os-release; then
@@ -484,14 +470,7 @@ function appInstaller() {
       # Confirm Exit
       confirmFunc appInstaller
       ;;
-    5)
-      echo "// ===== Install Steam ===== //"
-      sudo apt install -y steam-installer
-      
-      # Confirm Exit
-      confirmFunc appInstaller
-      ;;
-    6)
+    3)
       getDir
 
       if [ -d $DIRPATH ]; then 
@@ -514,7 +493,16 @@ function appInstaller() {
       # Confirm Exit
       confirmFunc appInstaller
       ;;
-    7)
+    4)
+      echo "// ===== Installing Apps for Virtual Dev Env ===== //"
+      sudo apt remove gnome-maps gnome-music totem totem-plugins shotwell
+      sudo apt install -y bleachbit firejail git ibus curl ffmpegthumbnailer libavcodec-extra libfuse2t64 mediainfo nomacs vlc
+      sudo apt install -y codeblocks gpick python3-pip putty filezilla # php-cli php8.4-curl php8.4-zip
+      
+      # Confirm Exit
+      confirmFunc appInstaller
+      ;;
+    5)
       getDir
 
       if [ -d $DIRPATH ]; then
@@ -530,7 +518,7 @@ function appInstaller() {
       # Confirm Exit
       confirmFunc appInstaller
       ;;
-    8)
+    6)
       getDir
 
       if [ -d $DIRPATH ]; then
@@ -565,7 +553,53 @@ function appInstaller() {
       # Confirm Exit
       confirmFunc appInstaller
       ;;
+    7)
+      echo "// ===== Install Node Version Manager ===== //"
+      curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+      
+      export NVM_DIR="$HOME/.nvm"
+      [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+      [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+      nvm install --lts
+      
+      printf "\n Node.js LTS version installed \n";
+
+      # Confirm Exit
+      confirmFunc appInstaller
+      ;;
+    8)
+      echo "// ===== Install MongoDB ===== //"
+
+      if grep -qE 'LMDE|^ID=debian' /etc/os-release; then
+          echo "This is Linux Mint Debian Edition (LMDE) or Debian."
+          sudo apt-get install gnupg curl && curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] http://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list && sudo apt-get update && sudo apt-get install -y mongodb-org && sudo systemctl start mongod && sudo systemctl enable mongod
+      
+      elif grep -qi 'NAME="Linux Mint"' /etc/os-release; then
+          echo "This is Linux Mint (Ubuntu-based)."
+          sudo apt-get install gnupg curl && curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor && echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list && sudo apt-get update && sudo apt-get install -y mongodb-org && sudo systemctl start mongod && sudo systemctl enable mongod
+      
+      else
+          echo "This is an unknown Linux distribution."
+      fi
+      
+      # Confirm Exit
+      confirmFunc appInstaller
+      ;;
     9)
+      echo "// ===== Install Steam ===== //"
+      sudo apt install -y steam-installer
+      
+      # Confirm Exit
+      confirmFunc appInstaller
+      ;;
+    10)
+      echo "// ===== Install Brave Browser ===== //"
+      curl -fsS https://dl.brave.com/install.sh | FLAVOR=origin sh
+      
+      # Confirm Exit
+      confirmFunc appInstaller
+      ;;
+    11)
       echo "// ===== Install Native Docker ===== //"
 
       # Add Docker's official GPG key:
@@ -589,38 +623,6 @@ EOF
       sudo systemctl start docker
       sudo usermod -aG docker $USER
 
-      # Confirm Exit
-      confirmFunc appInstaller
-      ;;
-    10)
-      echo "// ===== Install Node Version Manager ===== //"
-      curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
-      
-      export NVM_DIR="$HOME/.nvm"
-      [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-      [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-      nvm install --lts
-      
-      printf "\n Node.js LTS version installed \n";
-
-      # Confirm Exit
-      confirmFunc appInstaller
-      ;;
-    11)
-      echo "// ===== Install MongoDB ===== //"
-
-      if grep -qE 'LMDE|^ID=debian' /etc/os-release; then
-          echo "This is Linux Mint Debian Edition (LMDE) or Debian."
-          sudo apt-get install gnupg curl && curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] http://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list && sudo apt-get update && sudo apt-get install -y mongodb-org && sudo systemctl start mongod && sudo systemctl enable mongod
-      
-      elif grep -qi 'NAME="Linux Mint"' /etc/os-release; then
-          echo "This is Linux Mint (Ubuntu-based)."
-          sudo apt-get install gnupg curl && curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor && echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list && sudo apt-get update && sudo apt-get install -y mongodb-org && sudo systemctl start mongod && sudo systemctl enable mongod
-      
-      else
-          echo "This is an unknown Linux distribution."
-      fi
-      
       # Confirm Exit
       confirmFunc appInstaller
       ;;
@@ -651,8 +653,8 @@ EOF
       confirmFunc appInstaller
       ;;
     13)
-      echo "// ===== Install Brave Browser ===== //"
-      curl -fsS https://dl.brave.com/install.sh | FLAVOR=origin sh
+      echo "// ===== Install Virtualbox ===== //"
+      sudo apt install virtualbox virtualbox-ext-pack
       
       # Confirm Exit
       confirmFunc appInstaller
