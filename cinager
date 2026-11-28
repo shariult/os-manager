@@ -473,7 +473,7 @@ function appInstaller() {
     3)
       echo "// ===== Installing Apps for Virtual Dev Env ===== //"
       sudo apt remove gnome-maps gnome-music totem totem-plugins shotwell
-      sudo apt install -y bleachbit firejail git ibus curl ffmpegthumbnailer libavcodec-extra libfuse2t64 mediainfo nomacs vlc
+      sudo apt install -y bleachbit firejail git ibus curl ffmpegthumbnailer libavcodec-extra libfuse2t64 mediainfo nomacs vlc zip
       sudo apt install -y codeblocks gpick python3-pip putty filezilla # php-cli php8.4-curl php8.4-zip
       
       # Confirm Exit
@@ -526,6 +526,7 @@ function appInstaller() {
         
         echo "// ===== Install 'xampp*.run' and 'composer.phar' files ===== //"
         # Initializing XAMPP installer
+        sudo apt install net-tools
         find . -iname "xampp*.run" -type f -exec cp "{}" $HOME/.local/bin/xampp.run ";" && chmod +x $HOME/.local/bin/xampp.run && sudo $HOME/.local/bin/xampp.run
         rm $HOME/.local/bin/xampp.run
         
