@@ -138,6 +138,86 @@ function composerInstaller() {
   echo "export PATH=\$PATH:$HOME/.config/composer/vendor/bin" >> ~/.profile && source ~/.profile
 }
 
+function sudo tuneXampp() (
+  set -euo pipefail
+
+  local_lampp="${1:-/opt/lampp}"
+  MYCNF="$local_lampp/etc/my.cnf"
+  PHPINI="$local_lampp/etc/php.ini"
+  PMA="$local_lampp/phpmyadmin/config.inc.php"
+  STAMP=$(date +%Y%m%d-%H%M%S)
+
+  SUDO=""
+  [[ $EUID -ne 0 ]] && SUDO="sudo"
+
+  for f in "$MYCNF" "$PHPINI"; do
+    [[ -f "$f" ]] || { echo "Not found: $f" >&2; exit 1; }
+  done
+
+  # ---------- Backups ----------
+  $SUDO cp "$MYCNF"  "$MYCNF.bak.$STAMP"
+  $SUDO cp "$PHPINI" "$PHPINI.bak.$STAMP"
+  [[ -f "$PMA" ]] && $SUDO cp "$PMA" "$PMA.bak.$STAMP"
+  echo "Backups created (*.bak.$STAMP)"
+
+  # ---------- my.cnf ----------
+  # Update key if present, otherwise add it after max_allowed_packet in [mysqld]
+  set_my() {
+    local key=$1 val=$2
+    if grep -qE "^${key}[[:space:]]*=" "$MYCNF"; then
+      $SUDO sed -i -E "s|^${key}[[:space:]]*=.*|${key}=${val}|" "$MYCNF"
+    else
+      $SUDO sed -i -E "/^\[mysqld\]/,/^\[mysqldump\]/ { /^max_allowed_packet[[:space:]]*=/a ${key}=${val}
+}" "$MYCNF"
+    fi
+  }
+
+  # [mysqld] section only
+  $SUDO sed -i -E '/^\[mysqld\]/,/^\[mysqldump\]/ s|^max_allowed_packet[[:space:]]*=.*|max_allowed_packet=256M|' "$MYCNF"
+  # [mysqldump] section only
+  $SUDO sed -i -E '/^\[mysqldump\]/,/^\[/ s|^max_allowed_packet[[:space:]]*=.*|max_allowed_packet=256M|' "$MYCNF"
+
+  set_my wait_timeout 600
+  set_my interactive_timeout 600
+  set_my net_read_timeout 600
+  set_my net_write_timeout 600
+  set_my innodb_buffer_pool_size 256M
+
+  # ---------- php.ini ----------
+  # Update active line, else uncomment the first commented one, else append
+  set_php() {
+    local key=$1 val=$2
+    if grep -qE "^${key}[[:space:]]*=" "$PHPINI"; then
+      $SUDO sed -i -E "s|^${key}[[:space:]]*=.*|${key}=${val}|" "$PHPINI"
+    elif grep -qE "^;[[:space:]]*${key}[[:space:]]*=" "$PHPINI"; then
+      $SUDO sed -i -E "0,/^;[[:space:]]*${key}[[:space:]]*=.*/s||${key}=${val}|" "$PHPINI"
+    else
+      echo "${key}=${val}" | $SUDO tee -a "$PHPINI" >/dev/null
+    fi
+  }
+
+  set_php post_max_size 256M
+  set_php upload_max_filesize 256M
+  set_php max_execution_time 600
+  set_php max_input_time 600
+  set_php memory_limit 512M
+  set_php max_input_vars 5000
+  set_php default_socket_timeout 600
+
+  # ---------- phpMyAdmin (import timeout) ----------
+  if [[ -f "$PMA" ]] && ! grep -q "ExecTimeLimit" "$PMA"; then
+    echo "\$cfg['ExecTimeLimit'] = 0;" | $SUDO tee -a "$PMA" >/dev/null
+    echo "Added ExecTimeLimit to phpMyAdmin config"
+  fi
+
+  # ---------- stop ----------
+  $SUDO "$local_lampp/lampp" stop
+
+  echo
+  echo "Done. Verify in phpMyAdmin SQL tab:"
+  echo "  SHOW VARIABLES LIKE 'max_allowed_packet';   -- expect 268435456"
+)
+
 function defragment() {
   DEFAULTPARTITION="/dev/sdb1"
   
@@ -543,6 +623,9 @@ function appInstaller() {
 
         echo "// ===== Install Composer ===== //"
         composerInstaller
+
+        echo "// ===== Tune XAMPP ===== //"
+        sudo tuneXampp
       else
         printf "\n ***** Invalid directory! ***** \n"
       fi
