@@ -408,8 +408,8 @@ function appInstaller() {
   0) Go Back
   1) Developer Applications (Repo)
   2) Virt manager, QEMU and KVM (Repo)
-  3) AppImage/Deb (Offline)
-  4) Apps for QEMU VM (Repo)
+  3) Apps for Debian VM (Repo)
+  4) AppImage/Deb (Offline)
   5) 'Anaconda3*.sh' (Offline)
   6) XAMPP and 'composer.phar' (Offline)
   7) Node Version Manager (Online)
@@ -471,6 +471,15 @@ function appInstaller() {
       confirmFunc appInstaller
       ;;
     3)
+      echo "// ===== Installing Apps for Virtual Dev Env ===== //"
+      sudo apt remove gnome-maps gnome-music totem totem-plugins shotwell
+      sudo apt install -y bleachbit firejail git ibus curl ffmpegthumbnailer libavcodec-extra libfuse2t64 mediainfo nomacs vlc
+      sudo apt install -y codeblocks gpick python3-pip putty filezilla # php-cli php8.4-curl php8.4-zip
+      
+      # Confirm Exit
+      confirmFunc appInstaller
+      ;;
+    4)
       getDir
 
       if [ -d $DIRPATH ]; then 
@@ -489,15 +498,6 @@ function appInstaller() {
       else
         printf "\n ***** Invalid directory! ***** \n"
       fi
-      
-      # Confirm Exit
-      confirmFunc appInstaller
-      ;;
-    4)
-      echo "// ===== Installing Apps for Virtual Dev Env ===== //"
-      sudo apt remove gnome-maps gnome-music totem totem-plugins shotwell
-      sudo apt install -y bleachbit firejail git ibus curl ffmpegthumbnailer libavcodec-extra libfuse2t64 mediainfo nomacs vlc
-      sudo apt install -y codeblocks gpick python3-pip putty filezilla # php-cli php8.4-curl php8.4-zip
       
       # Confirm Exit
       confirmFunc appInstaller
@@ -523,10 +523,6 @@ function appInstaller() {
 
       if [ -d $DIRPATH ]; then
         cd $DIRPATH
-
-        echo "// ===== Install 'composer.phar' files ===== //"
-        find . -iname "composer*.phar" -type f -exec cp "{}" $HOME/.local/bin/composer ";" && chmod +x $HOME/.local/bin/composer
-
         
         echo "// ===== Install 'xampp*.run' and 'composer.phar' files ===== //"
         # Initializing XAMPP installer
@@ -544,7 +540,7 @@ function appInstaller() {
         echo "Replacing '/opt/lampp/htdocs' with $HTDOCSDIR"
         mkdir -p "$HTDOCSDIR" && sudo sed -i "s|/opt/lampp/htdocs|$HTDOCSDIR|g;s|User daemon|User $USER|g;s|Group daemon|Group $USER|g" /opt/lampp/etc/httpd.conf
 
-        # echo "// ===== Install Composer ===== //"
+        echo "// ===== Install Composer ===== //"
         composerInstaller
       else
         printf "\n ***** Invalid directory! ***** \n"
